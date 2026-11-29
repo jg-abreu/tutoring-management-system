@@ -22,6 +22,8 @@ Built as a portfolio project with a focus on **domain modeling**, **business rul
 
 - [Why this project](#why-this-project)
 - [Features](#features)
+- [Security](#security)
+- [Architecture](#architecture)
 - [Tech stack](#tech-stack)
 - [Quick start (Docker)](#quick-start-docker)
 - [Domain model](#domain-model)
@@ -47,14 +49,44 @@ Study groups and tutoring programs at universities are usually run through sprea
 - **Roles and context-based permissions** — users are `ADMIN` or `USER`, and only admins approve, reject or revoke. There is no fixed "tutor" role: everything else depends on the user's relationship to the record (for example, only the admin who approved a bond can cancel its sessions, and a tutor cannot enroll in their own session).
 - **Predictable errors** — domain exceptions map to `400`, `403`, `404` and `409`, and unexpected errors return a generic `500` without leaking internals.
 
+## Security
+
+| Layer | What protects it |
+|---|---|
+| Authentication | Stateless JWT (HMAC256, 2 hours); the acting user always comes from the token, never from the request body |
+| Authorization | `ADMIN`/`USER` roles plus context-based checks in the services; admin checks run before the record is loaded, so a regular user gets `403` without learning whether it exists |
+| Edge | Cloudflare proxy, nginx rate limits per visitor (login 10/min, API 10/s with a burst, `429` beyond) and security headers |
+| Data exposure | Responses are records, never JPA entities; any user inside a response is only `{ id, email }` |
+| Errors | Domain exceptions map to `400`, `403`, `404` and `409`; unexpected errors return a generic `500` |
+| Database and secrets | The demo database has its own role, with `CONNECT` revoked from `PUBLIC`; secrets live only in a mode-600 `.env` on the server |
+
+## Architecture
+
+The live demo runs on my own server, next to [joaoabreu.dev](https://joaoabreu.dev):
+
+```
+visitor ──HTTPS──▶ Cloudflare (proxy, TLS)
+                        │
+                        ▼
+           nginx on AWS Lightsail (rate limits, security headers)
+             ├─ /        → React client (static files)
+             └─ /api/... → Spring Boot API (Docker, bound to 127.0.0.1)
+                              │
+                              ▼
+                         PostgreSQL 18
+```
+
+The data resets to the sample set every day. Hosting details, deploy steps and rollback: [`deploy/README.md`](deploy/README.md).
+
 ## Tech stack
 
 | Layer | Technologies |
 |---|---|
 | Backend | Java 21, Spring Boot 4.1 (Web MVC, Data JPA, Validation, Security), Hibernate, Lombok, Auth0 java-jwt |
 | Database | PostgreSQL 17 (UUID keys, native enums, partial unique index, check constraints) |
+| Frontend | React 19, TypeScript, Vite |
 | Testing | JUnit 5, Mockito, Spring MockMvc |
-| Infrastructure | Docker Compose, GitHub Actions |
+| Infrastructure | Docker Compose, GitHub Actions (CI), nginx, Cloudflare, AWS Lightsail (live demo) |
 
 ## Quick start (Docker)
 
