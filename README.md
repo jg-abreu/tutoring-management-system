@@ -83,7 +83,7 @@ The data resets to the sample set every day. Hosting details, deploy steps and r
 | Layer | Technologies |
 |---|---|
 | Backend | Java 21, Spring Boot 4.1 (Web MVC, Data JPA, Validation, Security), Hibernate, Lombok, Auth0 java-jwt |
-| Database | PostgreSQL 17 (UUID keys, native enums, partial unique index, check constraints) |
+| Database | PostgreSQL 17 locally, 18 on the live demo (UUID keys, native enums, partial unique index, check constraints) |
 | Frontend | React 19, TypeScript, Vite |
 | Testing | JUnit 5, Mockito, Spring MockMvc |
 | Infrastructure | Docker Compose, GitHub Actions (CI), nginx, Cloudflare, AWS Lightsail (live demo) |
